@@ -16,7 +16,7 @@ cask="Casks/${token}.rb"
 
 case "${token}" in
   thaw@2) pattern='^2\.[0-9]+(\.[0-9]+)*$' ;;
-  thaw@2-beta) pattern='^2\.[0-9]+(\.[0-9]+)*(-(beta|rc)[._-]?[0-9]+(\.[0-9]+)*)?$' ;;
+  thaw@2-beta) pattern='^2\.[0-9]+(\.[0-9]+)*(-(beta|rc)([._-]?[0-9]+(\.[0-9]+)*)?)?$' ;;
   *)
     echo "Unknown cask ${token}" >&2
     exit 1
@@ -24,12 +24,12 @@ case "${token}" in
 esac
 
 # Prints the highest version read from stdin. Pre-releases sort below their
-# release (2.2.0-beta.1 < 2.2.0-rc.1 < 2.2.0), which sort -V gets wrong.
+# release (2.2.0-beta.1 < 2.2.0-rc < 2.2.0-rc.1 < 2.2.0), which sort -V gets wrong.
 highest_version() {
   perl -e '
     sub key {
       my ($v) = @_;
-      my ($core, $kind, $num) = $v =~ /^([\d.]+)(?:-(alpha|nightly|beta|rc)[._-]?([\d.]+))?$/ or return;
+      my ($core, $kind, $num) = $v =~ /^([\d.]+)(?:-(alpha|nightly|beta|rc)(?:[._-]?([\d.]+))?)?$/ or return;
       my %rank = (alpha => 0, nightly => 0, beta => 1, rc => 2);
       return [ (map { 0 + $_ } split /\./, $core), -1, (defined $kind ? $rank{$kind} : 3), map { 0 + $_ } split /\./, ($num // "0") ];
     }
