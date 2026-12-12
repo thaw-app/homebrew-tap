@@ -9,6 +9,7 @@
 # DRY_RUN=1 reports the bump without writing, committing or pushing.
 
 set -euo pipefail
+shopt -s inherit_errexit
 
 token="${1:?usage: scripts/bump-cask.sh thaw@2|thaw@2-beta}"
 repo="thaw-app/Thaw"
@@ -25,7 +26,8 @@ esac
 
 # Prints the highest version read from stdin. Pre-releases sort below their
 # release (2.2.0-beta.1 < 2.2.0-rc < 2.2.0-rc.1 < 2.2.0), which sort -V gets wrong.
-highest_version() {
+highest_version()
+{
   perl -e '
     sub key {
       my ($v) = @_;
@@ -53,7 +55,8 @@ highest_version() {
 
 # The Homebrew symbol for the macOS an app's LSMinimumSystemVersion names, or
 # nothing for a version this script doesn't know.
-macos_symbol() {
+macos_symbol()
+{
   case "${1%%.*}" in
     13) echo ventura ;;
     14) echo sonoma ;;
