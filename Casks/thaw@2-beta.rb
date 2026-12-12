@@ -10,7 +10,7 @@ cask "thaw@2-beta" do
   # Thaw 2's beta channel: 2.x betas and release candidates, and stable 2.x when it is newer.
   livecheck do
     url :url
-    regex(/^v?(2(?:\.\d+)+(?:-(?:beta|rc)[._-]?\d+(?:\.\d+)*)?)$/i)
+    regex(/^v?(2(?:\.\d+)+(?:-(?:beta|rc)(?:[._-]?\d+(?:\.\d+)*)?)?)$/i)
   end
 
   auto_updates true
