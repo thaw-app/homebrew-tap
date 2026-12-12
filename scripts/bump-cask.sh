@@ -9,7 +9,6 @@
 # DRY_RUN=1 reports the bump without writing, committing or pushing.
 
 set -euo pipefail
-shopt -s inherit_errexit
 
 token="${1:?usage: scripts/bump-cask.sh thaw@2|thaw@2-beta}"
 repo="thaw-app/Thaw"
@@ -26,44 +25,30 @@ esac
 
 # Prints the highest version read from stdin. Pre-releases sort below their
 # release (2.2.0-beta.1 < 2.2.0-rc < 2.2.0-rc.1 < 2.2.0), which sort -V gets wrong.
-highest_version() {
-  perl -e '
-    sub key {
-      my ($v) = @_;
-      my ($core, $kind, $num) = $v =~ /^([\d.]+)(?:-(alpha|nightly|beta|rc)(?:[._-]?([\d.]+))?)?$/ or return;
-      my %rank = (alpha => 0, nightly => 0, beta => 1, rc => 2);
-      return [ (map { 0 + $_ } split /\./, $core), -1, (defined $kind ? $rank{$kind} : 3), map { 0 + $_ } split /\./, ($num // "0") ];
+# shellcheck disable=SC2016 # Perl source: perl expands it, not the shell.
+highest_version='
+  sub key {
+    my ($v) = @_;
+    my ($core, $kind, $num) = $v =~ /^([\d.]+)(?:-(alpha|nightly|beta|rc)(?:[._-]?([\d.]+))?)?$/ or return;
+    my %rank = (alpha => 0, nightly => 0, beta => 1, rc => 2);
+    return [ (map { 0 + $_ } split /\./, $core), -1, (defined $kind ? $rank{$kind} : 3), map { 0 + $_ } split /\./, ($num // "0") ];
+  }
+  sub cmp_keys {
+    my ($a, $b) = @_;
+    for my $i (0 .. ($#$a > $#$b ? $#$a : $#$b)) {
+      my $c = ($a->[$i] // 0) <=> ($b->[$i] // 0);
+      return $c if $c;
     }
-    sub cmp_keys {
-      my ($a, $b) = @_;
-      for my $i (0 .. ($#$a > $#$b ? $#$a : $#$b)) {
-        my $c = ($a->[$i] // 0) <=> ($b->[$i] // 0);
-        return $c if $c;
-      }
-      return 0;
-    }
-    my ($best, $best_key);
-    while (my $v = <STDIN>) {
-      chomp $v;
-      my $k = key($v) or next;
-      ($best, $best_key) = ($v, $k) if !defined $best_key || cmp_keys($k, $best_key) > 0;
-    }
-    print $best // "";
-  '
-}
-
-# The Homebrew symbol for the macOS an app's LSMinimumSystemVersion names, or
-# nothing for a version this script doesn't know.
-macos_symbol() {
-  case "${1%%.*}" in
-    13) echo ventura ;;
-    14) echo sonoma ;;
-    15) echo sequoia ;;
-    26) echo tahoe ;;
-    27) echo golden_gate ;;
-    *) echo "" ;;
-  esac
-}
+    return 0;
+  }
+  my ($best, $best_key);
+  while (my $v = <STDIN>) {
+    chomp $v;
+    my $k = key($v) or next;
+    ($best, $best_key) = ($v, $k) if !defined $best_key || cmp_keys($k, $best_key) > 0;
+  }
+  print $best // "";
+'
 
 current=$(perl -ne 'print $1 if /^\s*version "([^"]+)"/' "${cask}")
 if [[ -z "${current}" ]]
@@ -74,14 +59,14 @@ fi
 
 tags=$(gh release list --repo "${repo}" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName')
 matching=$(grep -E "${pattern}" <<<"${tags}" || true)
-latest=$(highest_version <<<"${matching}")
+latest=$(perl -e "${highest_version}" <<<"${matching}")
 if [[ -z "${latest}" ]]
 then
   echo "No ${token} release found in ${repo}" >&2
   exit 1
 fi
 
-newest=$(printf '%s\n%s\n' "${current}" "${latest}" | highest_version)
+newest=$(printf '%s\n%s\n' "${current}" "${latest}" | perl -e "${highest_version}")
 if [[ "${latest}" == "${current}" || "${newest}" != "${latest}" ]]
 then
   echo "${token} is current at ${current}"
@@ -113,7 +98,15 @@ fi
 
 unzip -p "${workdir}/${asset}" "Thaw.app/Contents/Info.plist" >"${workdir}/Info.plist"
 minimum=$(perl -0ne 'print $1 if m{<key>LSMinimumSystemVersion</key>\s*<string>([^<]+)</string>}' "${workdir}/Info.plist")
-macos=$(macos_symbol "${minimum}")
+# The Homebrew symbol for the macOS LSMinimumSystemVersion names.
+case "${minimum%%.*}" in
+  13) macos=ventura ;;
+  14) macos=sonoma ;;
+  15) macos=sequoia ;;
+  26) macos=tahoe ;;
+  27) macos=golden_gate ;;
+  *) macos="" ;;
+esac
 if [[ -z "${macos}" ]]
 then
   echo "No Homebrew macOS symbol for LSMinimumSystemVersion ${minimum:-missing}" >&2
