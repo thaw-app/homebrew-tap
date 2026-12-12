@@ -131,10 +131,12 @@ fi
 
 perl -pi -e "s/^(\s*version )\"[^\"]+\"/\$1\"${latest}\"/; s/^(\s*sha256 )\"[^\"]+\"/\$1\"${sha}\"/; s/^(\s*depends_on macos: ):\w+/\$1:${macos}/" "${cask}"
 
-# -C and --force-with-lease let a run that stopped after pushing start over in the same clone.
+# -C and --force-with-lease let a run that stopped after pushing start over. The checkout
+# fetches only main, so fetch a branch an earlier run left behind, or the lease is stale.
 git switch -C "${branch}"
 git add "${cask}"
 git commit --signoff --message "${token} ${latest}"
+git fetch --quiet origin "+refs/heads/${branch}:refs/remotes/origin/${branch}" 2>/dev/null || true
 git push --force-with-lease --set-upstream origin "${branch}"
 
 body="Moves \`${token}\` from ${current} to [${latest}](https://github.com/${repo}/releases/tag/${latest}).
