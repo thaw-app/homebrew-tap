@@ -25,6 +25,10 @@ Neither cask has a maximum macOS. On macOS 27, Thaw 2 opens with a warning that 
 
 All Thaw casks install the same `Thaw.app`, so `thaw@2`, `thaw@2-beta`, `thaw` and `thaw@beta` can't be installed side by side. Thaw updates itself once installed, so Homebrew leaves upgrades to it.
 
+## Punkto
+
+Punkto is in Homebrew's main cask repository, so it doesn't need this tap: `brew install --cask punkto`.
+
 ## How the casks stay current
 
 The [Bump Thaw 2 casks](.github/workflows/bump.yml) workflow runs every day, and on demand from its Actions page. When [thaw-app/Thaw](https://github.com/thaw-app/Thaw/releases) has a newer release on a cask's channel, [`scripts/bump-cask.sh`](scripts/bump-cask.sh) opens a pull request. It sets the version, the checksum, and `depends_on macos` from the app's minimum macOS.
