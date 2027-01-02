@@ -24,7 +24,10 @@ cask "thaw@2-beta" do
 
   app "Thaw.app"
 
-  uninstall quit: ["com.stonerl.Thaw", "com.stonerl.Thaw.MenuBarItemService"]
+  uninstall quit: [
+    "com.stonerl.Thaw",
+    "com.stonerl.Thaw.MenuBarItemService",
+  ]
 
   zap trash: [
     "~/Library/Application Scripts/*.com.stonerl.Thaw",
